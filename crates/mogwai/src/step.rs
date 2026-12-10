@@ -65,7 +65,7 @@ pub trait Step {
     /// step occurring.
     ///
     /// `timeout` is in seconds, rounded to the nearest millisecond.
-    fn debounced_step(
+    fn step_debounce(
         &self,
         timeout_seconds: f64,
     ) -> std::pin::Pin<Box<dyn Future<Output = Self::Output> + '_>> {
@@ -124,7 +124,7 @@ pub trait StepMut {
     /// step occurring.
     ///
     /// `timeout` is in seconds, rounded to the nearest millisecond.
-    fn debounced_step_mut(
+    fn step_mut_debounce(
         &mut self,
         timeout_seconds: f64,
     ) -> std::pin::Pin<Box<dyn Future<Output = Self::Output> + '_>> {
