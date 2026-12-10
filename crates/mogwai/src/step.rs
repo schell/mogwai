@@ -23,6 +23,10 @@
 
 use std::{future::Future, pin::Pin};
 
+use futures_lite::FutureExt;
+
+use crate::future::MogwaiFutureExt;
+
 /// Pull-based event source — immutable borrow.
 ///
 /// Implement this when `step` only awaits event listeners (which use interior
@@ -53,6 +57,30 @@ pub trait Step {
     /// Advance the widget by one event. May resolve to `Self::Output` or
     /// never resolve (e.g. a presentational component with no events).
     fn step(&self) -> impl Future<Output = Self::Output>;
+
+    /// Debounce a step occurrence over a timeout.
+    ///
+    /// Step occurrences accumulate, each step resetting the timeout.
+    /// The last occurrence is returned after the timeout completes without another
+    /// step occurring.
+    ///
+    /// `timeout` is in seconds, rounded to the nearest millisecond.
+    fn step_debounce(
+        &self,
+        timeout_seconds: f64,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Self::Output> + '_>> {
+        Box::pin(async move {
+            let mut ev = self.step().await;
+            loop {
+                let step = self.step().map(Some);
+                let timeout = crate::time::wait_secs(timeout_seconds).map(|_| None);
+                match step.or(timeout).await {
+                    Some(next) => ev = next,
+                    None => return ev,
+                }
+            }
+        })
+    }
 }
 
 /// Pull-based event source — exclusive borrow.
@@ -88,6 +116,30 @@ pub trait StepMut {
 
     /// Advance the widget by one event, mutating internal state.
     fn step_mut(&mut self) -> impl Future<Output = Self::Output>;
+
+    /// Debounce a step occurrence over a timeout.
+    ///
+    /// Step occurrences accumulate, each step resetting the timeout.
+    /// The last occurrence is returned after the timeout completes without another
+    /// step occurring.
+    ///
+    /// `timeout` is in seconds, rounded to the nearest millisecond.
+    fn step_mut_debounce(
+        &mut self,
+        timeout_seconds: f64,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Self::Output> + '_>> {
+        Box::pin(async move {
+            let mut ev = self.step_mut().await;
+            loop {
+                let step = self.step_mut().map(Some);
+                let timeout = crate::time::wait_secs(timeout_seconds).map(|_| None);
+                match step.or(timeout).await {
+                    Some(next) => ev = next,
+                    None => return ev,
+                }
+            }
+        })
+    }
 }
 
 /// A container of `T`-typed children that races a per-child future (supplied by
