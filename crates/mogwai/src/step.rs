@@ -65,8 +65,11 @@ pub trait Step {
     /// step occurring.
     ///
     /// `timeout` is in seconds, rounded to the nearest millisecond.
-    fn debounced_step(&self, timeout_seconds: f64) -> Box<dyn Future<Output = Self::Output> + '_> {
-        Box::new(async move {
+    fn debounced_step(
+        &self,
+        timeout_seconds: f64,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Self::Output> + '_>> {
+        Box::pin(async move {
             let mut ev = self.step().await;
             loop {
                 let step = self.step().map(Some);
@@ -124,8 +127,8 @@ pub trait StepMut {
     fn debounced_step_mut(
         &mut self,
         timeout_seconds: f64,
-    ) -> Box<dyn Future<Output = Self::Output> + '_> {
-        Box::new(async move {
+    ) -> std::pin::Pin<Box<dyn Future<Output = Self::Output> + '_>> {
+        Box::pin(async move {
             let mut ev = self.step_mut().await;
             loop {
                 let step = self.step_mut().map(Some);
