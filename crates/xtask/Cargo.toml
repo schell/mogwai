@@ -2,7 +2,7 @@
 name = "xtask"
 version = "0.1.0"
 edition = "2021"
-description = "Configuration, build, test and packaging tasks for Maxwell"
+description = "Configuration, build, test and packaging tasks for mogwai"
 
 [dependencies]
 anyhow = "^1.0"
